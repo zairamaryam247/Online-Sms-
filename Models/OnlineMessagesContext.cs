@@ -25,6 +25,10 @@ public partial class OnlineMessagesContext : DbContext
 
     public virtual DbSet<Message> Messages { get; set; }
 
+    public virtual DbSet<Package> Packages { get; set; }
+
+    public virtual DbSet<PackageRequest> PackageRequests { get; set; }
+
     public virtual DbSet<Service> Services { get; set; }
 
     public virtual DbSet<User> Users { get; set; }
@@ -39,7 +43,7 @@ public partial class OnlineMessagesContext : DbContext
     {
         modelBuilder.Entity<Admin>(entity =>
         {
-            entity.HasKey(e => e.AdminId).HasName("PK__Admin__719FE4E848C70250");
+            entity.HasKey(e => e.AdminId).HasName("PK__Admin__719FE4E8B9B1E43A");
 
             entity.ToTable("Admin");
 
@@ -50,7 +54,7 @@ public partial class OnlineMessagesContext : DbContext
 
         modelBuilder.Entity<Contact>(entity =>
         {
-            entity.HasKey(e => e.ContactId).HasName("PK__Contacts__5C6625BB15080F35");
+            entity.HasKey(e => e.ContactId).HasName("PK__Contacts__5C6625BBA102F874");
 
             entity.Property(e => e.ContactId).HasColumnName("ContactID");
             entity.Property(e => e.ContactNumber).HasMaxLength(15);
@@ -60,16 +64,15 @@ public partial class OnlineMessagesContext : DbContext
 
             entity.HasOne(d => d.User).WithMany(p => p.Contacts)
                 .HasForeignKey(d => d.UserId)
-                .HasConstraintName("FK__Contacts__UserID__3A81B327");
+                .HasConstraintName("FK__Contacts__UserID__403A8C7D");
         });
 
         modelBuilder.Entity<ContactU>(entity =>
         {
-            entity.HasKey(e => e.Id).HasName("PK__ContactU__3214EC07B9702790");
+            entity.HasKey(e => e.Id).HasName("PK__ContactU__3214EC0742F632F5");
 
             entity.ToTable("ContactU");
 
-            entity.Property(e => e.Id).ValueGeneratedNever();
             entity.Property(e => e.ContactNumber)
                 .HasMaxLength(15)
                 .IsUnicode(false);
@@ -89,7 +92,7 @@ public partial class OnlineMessagesContext : DbContext
 
         modelBuilder.Entity<Friend>(entity =>
         {
-            entity.HasKey(e => e.Id).HasName("PK__Friends__3214EC2773C95287");
+            entity.HasKey(e => e.Id).HasName("PK__Friends__3214EC278D1163FE");
 
             entity.HasIndex(e => new { e.UserId, e.FriendUserId }, "UQ_UserFriend").IsUnique();
 
@@ -113,7 +116,7 @@ public partial class OnlineMessagesContext : DbContext
 
         modelBuilder.Entity<Message>(entity =>
         {
-            entity.HasKey(e => e.MessageId).HasName("PK__Messages__C87C037C1DCD6A6A");
+            entity.HasKey(e => e.MessageId).HasName("PK__Messages__C87C037CBE702513");
 
             entity.Property(e => e.MessageId).HasColumnName("MessageID");
             entity.Property(e => e.MessageText).HasMaxLength(120);
@@ -126,12 +129,42 @@ public partial class OnlineMessagesContext : DbContext
 
             entity.HasOne(d => d.SenderUser).WithMany(p => p.Messages)
                 .HasForeignKey(d => d.SenderUserId)
-                .HasConstraintName("FK__Messages__Sender__3D5E1FD2");
+                .HasConstraintName("FK__Messages__Sender__4316F928");
+        });
+
+        modelBuilder.Entity<Package>(entity =>
+        {
+            entity.HasKey(e => e.PackageId).HasName("PK__Packages__322035CC7DD63D3C");
+
+            entity.Property(e => e.PackageName).HasMaxLength(50);
+            entity.Property(e => e.PackagePrice).HasColumnType("decimal(10, 2)");
+
+            entity.HasOne(d => d.User).WithMany(p => p.Packages)
+                .HasForeignKey(d => d.UserId)
+                .HasConstraintName("FK__Packages__UserId__44FF419A");
+        });
+
+        modelBuilder.Entity<PackageRequest>(entity =>
+        {
+            entity.HasKey(e => e.RequestId).HasName("PK__PackageR__33A8517AF38DC63C");
+
+            entity.Property(e => e.PackageType).HasMaxLength(50);
+            entity.Property(e => e.RequestDate)
+                .HasDefaultValueSql("(getdate())")
+                .HasColumnType("datetime");
+            entity.Property(e => e.Status)
+                .HasMaxLength(50)
+                .HasDefaultValueSql("('Pending')");
+
+            entity.HasOne(d => d.User).WithMany(p => p.PackageRequests)
+                .HasForeignKey(d => d.UserId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK__PackageRe__UserI__440B1D61");
         });
 
         modelBuilder.Entity<Service>(entity =>
         {
-            entity.HasKey(e => e.ServiceId).HasName("PK__Services__C51BB0EA62A862EE");
+            entity.HasKey(e => e.ServiceId).HasName("PK__Services__C51BB0EA87F4D2FB");
 
             entity.Property(e => e.ServiceId).HasColumnName("ServiceID");
             entity.Property(e => e.Price).HasColumnType("decimal(10, 2)");
@@ -141,13 +174,13 @@ public partial class OnlineMessagesContext : DbContext
 
         modelBuilder.Entity<User>(entity =>
         {
-            entity.HasKey(e => e.UserId).HasName("PK__Users__1788CCAC4D0FE2CF");
+            entity.HasKey(e => e.UserId).HasName("PK__Users__1788CCAC5D36BEA3");
 
-            entity.HasIndex(e => e.MobileNumber, "UQ__Users__250375B1DA0565FE").IsUnique();
+            entity.HasIndex(e => e.MobileNumber, "UQ__Users__250375B1B0C83907").IsUnique();
 
-            entity.HasIndex(e => e.Username, "UQ__Users__536C85E4D695DC2D").IsUnique();
+            entity.HasIndex(e => e.Username, "UQ__Users__536C85E4954B931E").IsUnique();
 
-            entity.HasIndex(e => e.Email, "UQ__Users__A9D105349F5630FD").IsUnique();
+            entity.HasIndex(e => e.Email, "UQ__Users__A9D1053499BE8793").IsUnique();
 
             entity.Property(e => e.UserId).HasColumnName("UserID");
             entity.Property(e => e.Address).HasMaxLength(255);
@@ -167,6 +200,7 @@ public partial class OnlineMessagesContext : DbContext
             entity.Property(e => e.MaritalStatus).HasMaxLength(20);
             entity.Property(e => e.MobileNumber).HasMaxLength(15);
             entity.Property(e => e.MsgCount).HasDefaultValueSql("((2))");
+            entity.Property(e => e.PackageType).HasMaxLength(50);
             entity.Property(e => e.Password).HasMaxLength(50);
             entity.Property(e => e.Qualification).HasMaxLength(255);
             entity.Property(e => e.Sports).HasMaxLength(255);
@@ -176,7 +210,7 @@ public partial class OnlineMessagesContext : DbContext
 
         modelBuilder.Entity<UserService>(entity =>
         {
-            entity.HasKey(e => e.UserServiceId).HasName("PK__UserServ__C737CAF9FF0B7DFA");
+            entity.HasKey(e => e.UserServiceId).HasName("PK__UserServ__C737CAF9092CE903");
 
             entity.Property(e => e.UserServiceId).HasColumnName("UserServiceID");
             entity.Property(e => e.ServiceId).HasColumnName("ServiceID");
@@ -187,11 +221,11 @@ public partial class OnlineMessagesContext : DbContext
 
             entity.HasOne(d => d.Service).WithMany(p => p.UserServices)
                 .HasForeignKey(d => d.ServiceId)
-                .HasConstraintName("FK__UserServi__Servi__3E52440B");
+                .HasConstraintName("FK__UserServi__Servi__45F365D3");
 
             entity.HasOne(d => d.User).WithMany(p => p.UserServices)
                 .HasForeignKey(d => d.UserId)
-                .HasConstraintName("FK__UserServi__UserI__3F466844");
+                .HasConstraintName("FK__UserServi__UserI__46E78A0C");
         });
 
         OnModelCreatingPartial(modelBuilder);

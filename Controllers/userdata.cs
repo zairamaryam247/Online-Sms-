@@ -15,6 +15,8 @@ using Infobip.Api.SDK;
 using Infobip.Api.SDK.SMS.Models;
 using System.Collections.Specialized;
 using Microsoft.IdentityModel.Tokens;
+using static System.Runtime.InteropServices.JavaScript.JSType;
+using online_sms.commonMethod;
 namespace online_sms.Controllers
 {
     public class userdata : Controller
@@ -22,7 +24,7 @@ namespace online_sms.Controllers
         OnlineMessagesContext db = new OnlineMessagesContext();
 
         [Authorize]
-      
+
         public IActionResult Index()
         {
             // Retrieve the current user's ID
@@ -58,7 +60,7 @@ namespace online_sms.Controllers
         [ValidateAntiForgeryToken]
         [AllowAnonymous]
 
-       
+
         public IActionResult Signup(User enter)
         {
             try
@@ -67,6 +69,8 @@ namespace online_sms.Controllers
 
                 if (emails == null)
                 {
+                    enter.Password = passwordHash.ConvertToEncrypt(enter.Password);
+
                     db.Users.Add(enter);
                     db.SaveChanges();
 
@@ -93,81 +97,118 @@ namespace online_sms.Controllers
 
         [Authorize]
         public IActionResult Profile(int id)
-		{
+        {
             var data = db.Users.Where(u => u.UserId == id).FirstOrDefault();
-			ViewBag.Username = data.Username;
-			ViewBag.Image = data.ProfilePhoto;
-			ViewBag.FirstName = data.FirstName;
-			ViewBag.PhoneNum = data.MobileNumber;
-			ViewBag.Email = data.Email;
-			ViewBag.LastName = data.LastName;
-			ViewBag.Gender = data.Gender;
-			ViewBag.Dob = data.Dob;
-			ViewBag.Address = data.Address;
-			ViewBag.MaritalStatus = data.MaritalStatus;
-			ViewBag.Qualification = data.Qualification;
-			ViewBag.Sports = data.Sports;
-			ViewBag.Hobbies = data.Hobbies;
-			ViewBag.Designation = data.Designation;
+            ViewBag.Username = data.Username;
+            ViewBag.Image = data.ProfilePhoto;
+            ViewBag.FirstName = data.FirstName;
+            ViewBag.PhoneNum = data.MobileNumber;
+            ViewBag.Email = data.Email;
+            ViewBag.LastName = data.LastName;
+            ViewBag.Gender = data.Gender;
+            ViewBag.Dob = data.Dob;
+            ViewBag.Address = data.Address;
+            ViewBag.MaritalStatus = data.MaritalStatus;
+            ViewBag.Qualification = data.Qualification;
+            ViewBag.Sports = data.Sports;
+            ViewBag.Hobbies = data.Hobbies;
+            ViewBag.Designation = data.Designation;
 
-			return View(data);
-          
+            return View(data);
+
 
         }
 
 
-		[HttpPost]
-		[ValidateAntiForgeryToken]
-		[Authorize]
-		public IActionResult Profile(User us, IFormFile ProfilePhoto)
-		{
-			var data = db.Users.Where(u => u.UserId == us.UserId).FirstOrDefault();
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        [Authorize]
+        public IActionResult Profile(User us, IFormFile ProfilePhoto)
+        {
+            var data = db.Users.Where(u => u.UserId == us.UserId).FirstOrDefault();
 
-			if (data != null)
-			{
-				// Update other fields
-				data.FirstName = us.FirstName;
-				data.LastName = us.LastName;
-				data.Gender = us.Gender;
-				data.Dob = us.Dob;
-				data.Address = us.Address;
-				data.MaritalStatus = us.MaritalStatus;
-				data.Qualification = us.Qualification;
-				data.Sports = us.Sports;
-				data.Hobbies = us.Hobbies;
-				data.Designation = us.Designation;
+            if (data != null)
+            {
+                // Update other fields
+                data.FirstName = us.FirstName;
+                data.LastName = us.LastName;
+                data.Gender = us.Gender;
+                data.Dob = us.Dob;
+                data.Address = us.Address;
+                data.MaritalStatus = us.MaritalStatus;
+                data.Qualification = us.Qualification;
+                data.Sports = us.Sports;
+                data.Hobbies = us.Hobbies;
+                data.Designation = us.Designation;
 
-				// Handle Profile Photo Upload
-				if (ProfilePhoto != null && ProfilePhoto.Length > 0)
-				{
-					// Generate a unique filename using the user's ID
-					var fileName = $"{us.UserId}_{Path.GetFileName(ProfilePhoto.FileName)}";
-					var filePath = Path.Combine("wwwroot", "assets", "userimages", fileName);
+                // Handle Profile Photo Upload
+                if (ProfilePhoto != null && ProfilePhoto.Length > 0)
+                {
+                    // Generate a unique filename using the user's ID
+                    var fileName = $"{us.UserId}_{Path.GetFileName(ProfilePhoto.FileName)}";
+                    var filePath = Path.Combine("wwwroot", "assets", "userimages", fileName);
 
-					// Save the file to the server
-					using (var stream = new FileStream(filePath, FileMode.Create))
-					{
-						ProfilePhoto.CopyTo(stream);
-					}
+                    // Save the file to the server
+                    using (var stream = new FileStream(filePath, FileMode.Create))
+                    {
+                        ProfilePhoto.CopyTo(stream);
+                    }
 
-					// Update the profile photo path in the database
-					data.ProfilePhoto = $"/assets/userimages/{fileName}";
-				}
+                    // Update the profile photo path in the database
+                    data.ProfilePhoto = $"/assets/userimages/{fileName}";
+                }
 
-				db.SaveChanges();
-			}
+                db.SaveChanges();
+            }
 
-			return RedirectToAction("Profile");
-		}
+            return RedirectToAction("Profile");
+        }
 
 
         [Authorize]
-        public IActionResult AddBalance()
+        public IActionResult SelectPackage(int id)
         {
-            return View();
+            var user = db.Users.Find(id);
+            if (user == null || user.MsgCount > 0)
+            {
+                return RedirectToAction("Index"); // Redirect if not applicable
+            }
+
+            var viewModel = new Package { UserId = id };
+            return View(viewModel);
         }
 
 
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> RequestPackage(PackageRequest model)
+        {
+            var user = db.Users.Find(model.UserId);
+            if (user != null)
+            {
+                // Save package request details
+                var packageRequest = new PackageRequest
+                {
+                    UserId = model.UserId,
+                    PackageType = model.PackageType,
+                    RequestDate = DateTime.Now,
+                    Status = "Pending"
+                };
+
+                db.PackageRequests.Add(packageRequest);
+                await db.SaveChangesAsync();
+
+                // Optionally, notify the admin about the request here
+
+                return RedirectToAction("Index");
+            }
+            return View("Error"); // Display an error view if the user is not found
+        }
+
+        public IActionResult Confirmation()
+        {
+            return View();
+        }
 
         [AllowAnonymous]
         public IActionResult Login()
@@ -180,14 +221,18 @@ namespace online_sms.Controllers
         [AllowAnonymous]
         public IActionResult Login(User logg)
         {
-            var user = db.Users.FirstOrDefault(x => x.Email == logg.Email && x.Password == logg.Password);
+            // Encrypt the entered password
+            string encryptedPassword = passwordHash.ConvertToEncrypt(logg.Password);
+
+            // Check if the encrypted password matches the stored encrypted password
+            var user = db.Users.FirstOrDefault(x => x.Email == logg.Email && x.Password == encryptedPassword);
 
             if (user != null)
             {
                 var identity = new ClaimsIdentity(new[] {
             new Claim(ClaimTypes.Email, logg.Email),
-			new Claim(ClaimTypes.Name, user.Username),
-			new Claim(ClaimTypes.Sid, user.UserId.ToString())
+            new Claim(ClaimTypes.Name, user.Username),
+            new Claim(ClaimTypes.Sid, user.UserId.ToString())
         }, CookieAuthenticationDefaults.AuthenticationScheme);
 
                 var principal = new ClaimsPrincipal(identity);
@@ -197,8 +242,12 @@ namespace online_sms.Controllers
                 return RedirectToAction("Index", "userdata");
             }
 
+            // Handle login failure
+            TempData["Message"] = "Invalid email or password!";
+            TempData["MessageType"] = "error";
             return View();
         }
+
         [Authorize]
         public IActionResult Logout()
         {
@@ -514,8 +563,10 @@ namespace online_sms.Controllers
 
 			var configuration = new ApiClientConfiguration(
 				"https://e1vz92.api.infobip.com",
-				"885fffbc32d196549cca81fb05d8c71c-0accd86b-4ec5-4f27-8f7a-f0e1e9e515aa"
-			);
+                "944f561386ea87f55cee889f1d8ce547-8e4ce293-1a31-4566-84f7-23f150a89bcf"
+            //944f561386ea87f55cee889f1d8ce547 - 8e4ce293 - 1a31 - 4566 - 84f7 - 23f150a89bcf
+            //944f561386ea87f55cee889f1d8ce547-8e4ce293-1a31-4566-84f7-23f150a89bcf
+            );
 			var client = new InfobipApiClient(configuration);
 
 			var destination = new SmsDestination(to: reciverNumber);
